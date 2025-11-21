@@ -56,6 +56,7 @@ fun RDCalculatorScreen(
     var interest by remember { mutableStateOf("") }
     var tenure by remember { mutableStateOf("") }
 
+
     var totalPay by remember { mutableStateOf("00.00") }
     var totalInterest by remember { mutableStateOf("00.00") }
     var emi by remember { mutableStateOf("00.00") }
