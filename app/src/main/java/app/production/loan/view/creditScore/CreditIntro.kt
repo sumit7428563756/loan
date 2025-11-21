@@ -30,6 +30,7 @@ import androidx.navigation.NavController
 import app.production.loan.R
 import app.production.loan.components.base64.Base64Image
 import app.production.loan.components.base64.Base64ImageDecoder
+import app.production.loan.components.base64.MixedContentParser
 import app.production.loan.components.boxes.FullWidthBoxClick
 import app.production.loan.components.texts.HtmlText
 import app.production.loan.network.resource.Resource
@@ -118,20 +119,36 @@ fun CreditIntro(navController: NavController, viewModel: ViewModel = koinViewMod
             }
 
             is Resource.Success -> {
-                val fistitem = state.data.message?.firstOrNull()
+                val firstItem = state.data.message?.firstOrNull()
 
-                item {
-                    val raw = fistitem?.data ?: ""
+                if (firstItem == null) {
+                    item {
+                        Text(
+                            "No data found",
+                            color = Color.Red,
+                            fontSize = 14.sp
+                        )
+                    }
+                    return@LazyColumn
+                }
 
-                    when {
-                        Base64ImageDecoder.isBase64Image(raw) -> {
-                            Base64Image(raw)
+                val raw =  firstItem.data ?: ""
+                val blocks = MixedContentParser.parse(raw)
+
+                items(blocks) { block ->
+                    when (block.type) {
+
+                        MixedContentParser.BlockType.TEXT -> {
+                            HtmlText(html = block.content)
                         }
 
-                        else -> {
-                            HtmlText(html = raw)
+                        MixedContentParser.BlockType.IMAGE -> {
+                            Base64Image(block.content)
                         }
                     }
+                }
+                item {
+                    Spacer(modifier = Modifier.height(80.dp))
                 }
 
             }

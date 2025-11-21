@@ -3,6 +3,7 @@ package app.production.loan.view.calculator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,12 +17,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -40,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import app.production.loan.R
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RDCalculatorScreen(
     navController: NavController
@@ -53,24 +60,46 @@ fun RDCalculatorScreen(
     var totalInterest by remember { mutableStateOf("00.00") }
     var emi by remember { mutableStateOf("00.00") }
 
+    val sheetState = rememberModalBottomSheetState()
+
+    var showTenureSheet by remember { mutableStateOf(false) }
+    var showTenureInput by remember { mutableStateOf(false) }
+    var tenureType by remember { mutableStateOf("Years") }
+    var tempTenure by remember { mutableStateOf("") }
+    var tenureInMonths by remember { mutableStateOf(false) }
+
     val gradient = Brush.horizontalGradient(
         colors = listOf(Color(0xFF1E90FF), Color(0xFF00BFFF))
     )
 
     fun calculateEMI() {
         val p = principal.replace(",", "").toDoubleOrNull() ?: return
-        val r = (interest.toDoubleOrNull() ?: return) / 12 / 100
-        val n = (tenure.toIntOrNull() ?: return) * 12
+        val r = (interest.toDoubleOrNull() ?: return)
+        val enteredTenure = tenure.toIntOrNull() ?: return
+        val n = if (tenureInMonths) {
+            enteredTenure
+        } else {
+            enteredTenure * 12
+        }
 
-        val emiCalc = (p * r * Math.pow(1 + r, n.toDouble())) /
-                (Math.pow(1 + r, n.toDouble()) - 1)
+        val rateDecimal  = r / 100
 
-        val totalPayAmount = emiCalc * n
-        val interestPay = totalPayAmount - p
+        val N = 4.0
 
-        emi = String.format("%.2f", emiCalc)
-        totalPay = String.format("%.2f", totalPayAmount)
-        totalInterest = String.format("%.2f", interestPay)
+      var amount = 0.0
+
+        for (i in 0 until n ){
+           val monthsRemaining = n - i
+            val t = monthsRemaining / 12.0
+            amount += p * Math.pow(1 + (rateDecimal / N ), N * t )
+        }
+
+        val totalDeposit  = p * n
+        val interestEarned = amount - totalDeposit
+
+
+        totalPay = String.format("%.2f", amount)
+        totalInterest = String.format("%.2f", interestEarned)
     }
 
     fun resetAll() {
@@ -79,13 +108,14 @@ fun RDCalculatorScreen(
         tenure = ""
         totalPay = "00.00"
         totalInterest = "00.00"
-        emi = "00.00"
     }
 
     Column(
         modifier = Modifier
-            .fillMaxSize().background(Color.White)
-            .padding(horizontal = 10.dp).padding(top = 30.dp)
+            .fillMaxSize()
+            .background(Color.White)
+            .padding(horizontal = 10.dp)
+            .padding(top = 30.dp)
     ) {
 
         Row(
@@ -119,7 +149,12 @@ fun RDCalculatorScreen(
         Spacer(modifier = Modifier.height(24.dp))
 
         // Principal Amount
-        Text("Investment Amount", fontSize = 14.sp, fontWeight = FontWeight.W600, color = Color.Black)
+        Text(
+            "Investment Amount",
+            fontSize = 14.sp,
+            fontWeight = FontWeight.W600,
+            color = Color.Black
+        )
         OutlinedTextField(
             value = principal,
             onValueChange = { principal = it },
@@ -147,7 +182,7 @@ fun RDCalculatorScreen(
         )
 
         // Interest
-        Text("Interest",  fontSize = 14.sp, fontWeight = FontWeight.W600, color = Color.Black)
+        Text("Interest", fontSize = 14.sp, fontWeight = FontWeight.W600, color = Color.Black)
         OutlinedTextField(
             value = interest,
             onValueChange = { interest = it },
@@ -174,49 +209,81 @@ fun RDCalculatorScreen(
             )
         )
 
-        // Tenure
+
         Text("Loan Tenure", fontSize = 14.sp, fontWeight = FontWeight.W600, color = Color.Black)
-        OutlinedTextField(
-            value = tenure,
-            onValueChange = { tenure = it },
-            placeholder = { Text("Enter years") },
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 6.dp),
-            maxLines = 1,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.NumberPassword,
-
+                .padding(vertical = 6.dp)
+                .border(1.dp, Color.Gray, RoundedCornerShape(8.dp))
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                value = tenure,
+                onValueChange = { newValue ->
+                    tenure = newValue.filter { it.isDigit() }
+                },
+                placeholder = { Text("Enter years/months") },
+                modifier = Modifier
+                    .weight(1f)
+                    .pointerInput(Unit) {
+                        detectTapGestures { showTenureSheet = true }
+                    },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.NumberPassword
                 ),
-            shape = RoundedCornerShape(8.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                unfocusedTextColor = Color.Black,
-                focusedTextColor = Color.Black,
-                unfocusedContainerColor = Color.Transparent,
-                focusedContainerColor = Color.Transparent,
-                unfocusedBorderColor = Color.Gray,
-                focusedBorderColor = Color.Gray
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedTextColor = Color.Black,
+                    focusedTextColor = Color.Black,
+                    unfocusedContainerColor = Color.Transparent,
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedBorderColor = Color.Transparent,
+                    focusedBorderColor = Color.Transparent,
+                )
             )
-        )
+
+            Spacer(Modifier.width(10.dp))
+
+
+            Box(
+                modifier = Modifier
+                    .width(70.dp)
+                    .height(40.dp)
+                    .background(brush = gradient, shape = RoundedCornerShape(8.dp))
+                    .clickable { showTenureSheet = true },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (tenureInMonths) "Months" else "Years",
+                    color = Color.White,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
 
         Spacer(modifier = Modifier.height(24.dp))
 
         Box(
             modifier = Modifier
-                .fillMaxWidth().padding(horizontal = 30.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 30.dp)
                 .height(55.dp)
                 .background(brush = gradient, shape = RoundedCornerShape(12.dp))
                 .clickable { calculateEMI() },
             contentAlignment = Alignment.Center
         ) {
-            Text("Calculate", color = Color.White, fontSize = 17.sp,fontWeight = FontWeight.W400)
+            Text("Calculate", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.W400)
         }
 
         Spacer(modifier = Modifier.height(15.dp))
 
         Box(
             modifier = Modifier
-                .fillMaxWidth().padding(horizontal = 30.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 30.dp)
                 .height(50.dp)
                 .border(1.dp, Color.Gray, RoundedCornerShape(12.dp))
                 .clickable { resetAll() },
@@ -242,8 +309,18 @@ fun RDCalculatorScreen(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Total Investment", color = Color.Black, fontSize = 14.sp,fontWeight = FontWeight.W400)
-                    Text(totalPay,color = Color.Black, fontSize = 14.sp,fontWeight = FontWeight.W400)
+                    Text(
+                        "Total Investment",
+                        color = Color.Black,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.W400
+                    )
+                    Text(
+                        totalPay,
+                        color = Color.Black,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.W400
+                    )
                 }
 
                 Spacer(Modifier.height(10.dp))
@@ -252,10 +329,192 @@ fun RDCalculatorScreen(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Total Investment Value",color = Color.Black, fontSize = 14.sp,fontWeight = FontWeight.W400)
-                    Text(totalInterest,color = Color.Black, fontSize = 14.sp,fontWeight = FontWeight.W400)
+                    Text(
+                        "Total Investment Value",
+                        color = Color.Black,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.W400
+                    )
+                    Text(
+                        totalInterest,
+                        color = Color.Black,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.W400
+                    )
                 }
             }
         }
     }
+
+    if (showTenureSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showTenureSheet = false },
+            sheetState = sheetState,
+            containerColor = Color.White
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp)
+            ) {
+                Text("Select Tenure Type", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(16.dp))
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .border(1.dp, Color.Gray, RoundedCornerShape(10.dp))
+                        .clickable {
+                            tenureType = "Years"
+                            tenureInMonths = false
+                            tempTenure = ""
+                            showTenureSheet = false
+                            showTenureInput = true
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Enter Tenure in Years")
+                }
+
+                Spacer(Modifier.height(12.dp))
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .border(1.dp, Color.Gray, RoundedCornerShape(10.dp))
+                        .clickable {
+                            tenureType = "Months"
+                            tenureInMonths = true
+                            tempTenure = ""
+                            showTenureSheet = false
+                            showTenureInput = true
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Enter Tenure in Months")
+                }
+            }
+        }
+    }
+
+    if (showTenureInput) {
+        AlertDialog(
+            onDismissRequest = { showTenureInput = false },
+            confirmButton = {},
+            dismissButton = {},
+            containerColor = Color.White,
+                    text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color.White)
+                        .padding(4.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Enter tenure in $tenureType",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.Black
+                        )
+
+                        Text(
+                            text = "✕",
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .clickable { showTenureInput = false }
+                        )
+                    }
+
+                    Spacer(Modifier.height(16.dp))
+
+
+                    OutlinedTextField(
+                        value = tempTenure,
+                        onValueChange = { tempTenure = it.filter { d -> d.isDigit() } },
+                        placeholder = {
+                            Text(
+                                if (tenureType == "Years")
+                                    "example 10 years"
+                                else
+                                    "example 16 months"
+                            )
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.NumberPassword,
+
+                            ),
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            unfocusedTextColor = Color.Black,
+                            focusedTextColor = Color.Black,
+                            unfocusedContainerColor = Color.Transparent,
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedBorderColor = Color.Gray,
+                            focusedBorderColor = Color.Gray,
+                        )
+                    )
+
+                    Spacer(Modifier.height(24.dp))
+
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(45.dp)
+                                .border(1.dp, Color.Gray, RoundedCornerShape(8.dp))
+                                .clickable { showTenureInput = false },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "Cancel",
+                                color = Color.Black,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp
+                            )
+                        }
+
+                        Spacer(Modifier.width(12.dp))
+
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(45.dp)
+                                .background(brush = gradient, shape = RoundedCornerShape(8.dp))
+                                .clickable {
+                                    if (tempTenure.isNotBlank()) {
+                                        tenure = tempTenure
+                                    }
+                                    showTenureInput = false
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "OK",
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp
+                            )
+                        }
+                    }
+                }
+            }
+        )
+    }
+
 }

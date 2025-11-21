@@ -54,12 +54,11 @@ fun CardValidator(
 ) {
 
     val tableState = viewModel.getTable6State.collectAsState()
-    var expandedItemId by remember { mutableStateOf<String?>(null) }
-
 
     LaunchedEffect(Unit) {
         viewModel.getTableData6("creditCardValidator")
     }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -153,28 +152,12 @@ fun CardValidator(
                                 icon = item.image ?: "",
                                 name = item.title
                             ) {
-                                expandedItemId = if (expandedItemId == item.id) null else item.id
-                            }
-
-                            if (expandedItemId == item.id) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                ) {
-                                        val raw = item.data
-
-                                        when {
-                                            Base64ImageDecoder.isBase64Image(raw) -> {
-                                                Base64Image(raw)
-                                            }
-
-                                            else -> {
-                                                HtmlText(html = raw)
-                                            }
-                                    }
-                                }
+                                navController.navigate(Screen.ValidDoc.createRoute(item.id))
                             }
                         }
+                    }
+                    item {
+                        Spacer(modifier = Modifier.height(80.dp))
                     }
 
                 }

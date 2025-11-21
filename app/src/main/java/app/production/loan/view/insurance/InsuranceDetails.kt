@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -29,6 +30,7 @@ import androidx.navigation.NavController
 import app.production.loan.R
 import app.production.loan.components.base64.Base64Image
 import app.production.loan.components.base64.Base64ImageDecoder
+import app.production.loan.components.base64.MixedContentParser
 import app.production.loan.components.texts.HtmlText
 import app.production.loan.network.resource.Resource
 import app.production.loan.network.viewModel.ViewModel
@@ -75,7 +77,8 @@ fun InsuranceDetails(
         }
 
         is Resource.Success -> {
-            val matchedItem = state.data.flatMap {  it.data ?: emptyList()  }.find { it.id == insuranceId }
+            val matchedItem =
+                state.data.flatMap { it.data ?: emptyList() }.find { it.id == insuranceId }
             if (matchedItem != null) {
                 LazyColumn(
                     modifier = Modifier
@@ -116,19 +119,23 @@ fun InsuranceDetails(
                             Spacer(modifier = Modifier.size(24.dp))
                         }
                     }
+                    val raw = matchedItem.data
+                    val blocks = MixedContentParser.parse(raw)
 
-                    item {
-                        val raw = matchedItem.data
+                    items(blocks) { block ->
+                        when (block.type) {
 
-                        when {
-                            Base64ImageDecoder.isBase64Image(raw) -> {
-                                Base64Image(raw)
+                            MixedContentParser.BlockType.TEXT -> {
+                                HtmlText(html = block.content)
                             }
 
-                            else -> {
-                                HtmlText(html = raw)
+                            MixedContentParser.BlockType.IMAGE -> {
+                                Base64Image(block.content)
                             }
                         }
+                    }
+                    item {
+                        Spacer(modifier = Modifier.height(80.dp))
                     }
                 }
             } else {

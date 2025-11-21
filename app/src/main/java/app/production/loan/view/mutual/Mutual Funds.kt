@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -34,6 +35,7 @@ import app.production.loan.R
 import app.production.loan.components.ApplyOnlineButton
 import app.production.loan.components.base64.Base64Image
 import app.production.loan.components.base64.Base64ImageDecoder
+import app.production.loan.components.base64.MixedContentParser
 import app.production.loan.components.buttons.GradientButton
 import app.production.loan.components.texts.HtmlText
 import app.production.loan.navigation.Screen
@@ -125,21 +127,36 @@ fun MutualFunds(navController: NavController, viewModel: ViewModel = koinViewMod
                 }
 
                 is Resource.Success -> {
-                    val fistitem = state.data.message?.firstOrNull()
+                    val firstItem = state.data.message?.firstOrNull()
 
+                    if (firstItem == null) {
+                        item {
+                            Text(
+                                "No data found",
+                                color = Color.Red,
+                                fontSize = 14.sp
+                            )
+                        }
+                        return@LazyColumn
+                    }
 
-                    item {
-                        val raw = fistitem?.firstData ?: ""
+                    val raw =  firstItem.firstData ?: ""
+                    val blocks = MixedContentParser.parse(raw)
 
-                        when {
-                            Base64ImageDecoder.isBase64Image(raw) -> {
-                                Base64Image(raw)
+                    items(blocks) { block ->
+                        when (block.type) {
+
+                            MixedContentParser.BlockType.TEXT -> {
+                                HtmlText(html = block.content)
                             }
 
-                            else -> {
-                                HtmlText(html = raw)
+                            MixedContentParser.BlockType.IMAGE -> {
+                                Base64Image(block.content)
                             }
                         }
+                    }
+                    item {
+                        Spacer(modifier = Modifier.height(50.dp))
                     }
 
                 }

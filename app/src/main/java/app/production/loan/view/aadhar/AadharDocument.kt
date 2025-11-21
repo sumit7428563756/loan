@@ -53,7 +53,7 @@ fun AadharDocument(navController: NavController, viewModel: ViewModel = koinView
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
 
-        // Header
+
         item {
             Row(
                 modifier = Modifier
@@ -136,6 +136,9 @@ fun AadharDocument(navController: NavController, viewModel: ViewModel = koinView
                         FullWidthBoxClick(name = item.title) {
                             navController.navigate(Screen.AadharDetail.createRoute(item.id))
                         }
+                    }
+                    item {
+                        Spacer(modifier = Modifier.height(80.dp))
                     }
                 }
             }

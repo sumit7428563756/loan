@@ -30,6 +30,7 @@ import androidx.navigation.NavController
 import app.production.loan.R
 import app.production.loan.components.base64.Base64Image
 import app.production.loan.components.base64.Base64ImageDecoder
+import app.production.loan.components.base64.MixedContentParser
 import app.production.loan.components.boxes.FullWidthBoxClick
 import app.production.loan.components.texts.HtmlText
 import app.production.loan.network.resource.Resource
@@ -118,18 +119,24 @@ fun AadharDoc(
                             Spacer(modifier = Modifier.size(24.dp))
                         }
                     }
-                    item {
-                            val raw = matchedItem.data
+                    val raw = matchedItem.data
+                    val blocks = MixedContentParser.parse(raw)
 
-                            when {
-                                Base64ImageDecoder.isBase64Image(raw) -> {
-                                    Base64Image(raw)
-                                }
+                    items(blocks) { block ->
+                        when (block.type) {
 
-                                else -> {
-                                    HtmlText(html = raw)
-                                }
+                            MixedContentParser.BlockType.TEXT -> {
+                                HtmlText(html = block.content)
                             }
+
+                            MixedContentParser.BlockType.IMAGE -> {
+                                Base64Image(block.content)
+                            }
+                        }
+                    }
+
+                    item {
+                        Spacer(modifier = Modifier.height(80.dp))
                     }
                 }
             } else {

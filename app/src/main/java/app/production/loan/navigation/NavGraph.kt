@@ -34,6 +34,7 @@ import app.production.loan.view.creditScore.CreditIntro
 import app.production.loan.view.creditScore.CreditScore
 import app.production.loan.view.creditScore.CreditScore2
 import app.production.loan.view.creditScore.DocumentDetails
+import app.production.loan.view.creditScore.ValidatorDetails
 import app.production.loan.view.documents.Documents
 import app.production.loan.view.epf.EpfService
 import app.production.loan.view.epf.EpfService2
@@ -167,6 +168,16 @@ fun NavGraph() {
             PanDocument(navController, panId = panId)
         }
 
+        composable(
+            route = Screen.ValidDoc.route,
+            arguments = listOf(
+                navArgument("id") { type = NavType.StringType }
+            )
+        ) { backStackEntry ->
+            val validId = backStackEntry.arguments?.getString("id") ?: ""
+            ValidatorDetails(navController, validId = validId)
+        }
+
 
     }
 }
@@ -228,6 +239,10 @@ sealed class Screen(val route: String, val label: String) {
 
     object PanDoc : Screen("panDoc/{id}", "PanDoc") {
         fun createRoute(id: String) = "panDoc/$id"
+    }
+
+    object  ValidDoc : Screen("validDoc/{id}", "ValidDoc") {
+        fun createRoute(id: String) = "validDoc/$id"
     }
 
 }

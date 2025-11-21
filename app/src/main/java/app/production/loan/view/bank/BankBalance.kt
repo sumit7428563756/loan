@@ -155,9 +155,11 @@ fun BankBalance(navController: NavController, viewModel: ViewModel = koinViewMod
                                     }
                                 }
                                 repeat(3 - rowItems.size) {
-                                    Spacer(modifier = Modifier.width(90.dp))
                                 }
                             }
+                        }
+                        item {
+                            Spacer(modifier = Modifier.height(5.dp))
                         }
                     }
                 }

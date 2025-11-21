@@ -140,6 +140,9 @@ fun LoanType(navController: NavController, viewModel: ViewModel = koinViewModel(
                             navController.navigate(Screen.LoanDetails.createRoute(item.id))
                         }
                     }
+                    item {
+                        Spacer(modifier = Modifier.height(80.dp))
+                    }
                 }
             }
 

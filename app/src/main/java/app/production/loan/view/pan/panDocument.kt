@@ -34,6 +34,7 @@ import androidx.navigation.NavController
 import app.production.loan.R
 import app.production.loan.components.base64.Base64Image
 import app.production.loan.components.base64.Base64ImageDecoder
+import app.production.loan.components.base64.MixedContentParser
 import app.production.loan.components.boxes.FullWidthBoxClick
 import app.production.loan.components.texts.HtmlText
 import app.production.loan.network.resource.Resource
@@ -132,33 +133,44 @@ fun PanDocument(
                             )
                         }
                     }
-                    item {
-                        if (showEnglish) {
-                            val raw = matchedItem.dataEnglish
+                    val raw = matchedItem.dataEnglish
+                    val raw1 = matchedItem.dataHindi
+                    val block = MixedContentParser.parse(raw)
+                    val blocks = MixedContentParser.parse(raw1)
 
-                            when {
-                                Base64ImageDecoder.isBase64Image(raw) -> {
-                                    Base64Image(raw)
+                    if (showEnglish) {
+                        items(block) { block ->
+                            when (block.type) {
+
+                                MixedContentParser.BlockType.TEXT -> {
+                                    HtmlText(html = block.content)
                                 }
 
-                                else -> {
-                                    HtmlText(html = raw)
-                                }
-                            }
-                        } else {
-                            val raw = matchedItem.dataHindi
-
-                            when {
-                                Base64ImageDecoder.isBase64Image(raw) -> {
-                                    Base64Image(raw)
-                                }
-
-                                else -> {
-                                    HtmlText(html = raw)
+                                MixedContentParser.BlockType.IMAGE -> {
+                                    Base64Image(block.content)
                                 }
                             }
                         }
+                    }else{
+                        items(blocks) { block ->
+                            when (block.type) {
+
+                                MixedContentParser.BlockType.TEXT -> {
+                                    HtmlText(html = block.content)
+                                }
+
+                                MixedContentParser.BlockType.IMAGE -> {
+                                    Base64Image(block.content)
+                                }
+                            }
+                        }
+                        item {
+                            Spacer(modifier = Modifier.height(80.dp))
+                        }
+
                     }
+
+
 
 
                 }

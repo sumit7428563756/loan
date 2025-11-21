@@ -156,7 +156,7 @@ fun ImgFullWidthBoxClick3(icon: String, name: String, onClick: () -> Unit) {
                 )
             }
             Icon(
-                painter = painterResource(R.drawable.down),
+                painter = painterResource(R.drawable.right),
                 contentDescription = "icon",
                 tint = Color.Unspecified,
                 modifier = Modifier.size(28.dp)

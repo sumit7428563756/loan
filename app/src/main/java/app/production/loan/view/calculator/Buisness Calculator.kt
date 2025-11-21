@@ -18,10 +18,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import app.production.loan.R
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BusinessCalculatorScreen(
     navController: NavController
@@ -53,6 +56,14 @@ fun BusinessCalculatorScreen(
     var totalInterest by remember { mutableStateOf("00.00") }
     var emi by remember { mutableStateOf("00.00") }
 
+    val sheetState = rememberModalBottomSheetState()
+
+    var showTenureSheet by remember { mutableStateOf(false) }
+    var showTenureInput by remember { mutableStateOf(false) }
+    var tenureType by remember { mutableStateOf("Years") }
+    var tempTenure by remember { mutableStateOf("") }
+    var tenureInMonths by remember { mutableStateOf(false) }
+
     val gradient = Brush.horizontalGradient(
         colors = listOf(Color(0xFF1E90FF), Color(0xFF00BFFF))
     )
@@ -60,7 +71,12 @@ fun BusinessCalculatorScreen(
     fun calculateEMI() {
         val p = principal.replace(",", "").toDoubleOrNull() ?: return
         val r = (interest.toDoubleOrNull() ?: return) / 12 / 100
-        val n = (tenure.toIntOrNull() ?: return) * 12
+        val enteredTenure = tenure.toIntOrNull() ?: return
+        val n = if (tenureInMonths) {
+            enteredTenure
+        } else {
+            enteredTenure * 12
+        }
 
         val emiCalc = (p * r * Math.pow(1 + r, n.toDouble())) /
                 (Math.pow(1 + r, n.toDouble()) - 1)
@@ -198,7 +214,7 @@ fun BusinessCalculatorScreen(
             )
         )
 
-        // Tenure
+
         Text("Period {month}", fontSize = 14.sp, fontWeight = FontWeight.W600, color = Color.Black)
         OutlinedTextField(
             value = tenure,

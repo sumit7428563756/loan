@@ -32,6 +32,7 @@ import app.production.loan.R
 import app.production.loan.components.ApplyOnlineButton
 import app.production.loan.components.base64.Base64Image
 import app.production.loan.components.base64.Base64ImageDecoder
+import app.production.loan.components.base64.MixedContentParser
 import app.production.loan.components.boxes.FullWidthBoxClick
 import app.production.loan.components.texts.HtmlText
 import app.production.loan.navigation.Screen
@@ -94,7 +95,7 @@ fun DocumentDetails(
                             .fillMaxSize()
                             .background(Color.White)
                             .padding(horizontal = 10.dp)
-                            .padding(top = 30.dp, bottom = 100.dp),
+                            .padding(top = 30.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
@@ -129,20 +130,25 @@ fun DocumentDetails(
                                 Spacer(modifier = Modifier.size(24.dp))
                             }
                         }
+                        val raw = matchedItem.data
+                        val blocks = MixedContentParser.parse(raw)
 
-                        item {
-                            val raw = matchedItem.data
+                        items(blocks) { block ->
+                            when (block.type) {
 
-                            when {
-                                Base64ImageDecoder.isBase64Image(raw) -> {
-                                    Base64Image(raw)
+                                MixedContentParser.BlockType.TEXT -> {
+                                    HtmlText(html = block.content)
                                 }
 
-                                else -> {
-                                    HtmlText(html = raw)
+                                MixedContentParser.BlockType.IMAGE -> {
+                                    Base64Image(block.content)
                                 }
                             }
                         }
+                        item {
+                            Spacer(modifier = Modifier.height(80.dp))
+                        }
+
                     }
                 } ?: run {
                     Box(

@@ -204,6 +204,10 @@ fun BankDetails(navController: NavController,bankId : String, viewModel: ViewMod
                     item {
                         BankDetailsBox(name = matchedItem.ministatementContact, onCall = {}) {}
                     }
+
+                    item {
+                        Spacer(modifier = Modifier.height(80.dp))
+                    }
                 }
             }
 

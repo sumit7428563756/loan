@@ -141,6 +141,9 @@ fun CreditScore2(navController: NavController, viewModel: ViewModel = koinViewMo
                             navController.navigate(Screen.CreditScore2.createRoute(item.id))
                         }
                     }
+                    item {
+                        Spacer(modifier = Modifier.height(80.dp))
+                    }
                 }
             }
 

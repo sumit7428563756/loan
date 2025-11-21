@@ -138,6 +138,9 @@ fun EpfService(navController: NavController, viewModel: ViewModel = koinViewMode
                             navController.navigate(Screen.EPF2.createRoute(item.id))
                         }
                     }
+                    item {
+                        Spacer(modifier = Modifier.height(80.dp))
+                    }
                 }
             }
 
